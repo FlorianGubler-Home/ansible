@@ -15,7 +15,7 @@ argocd_repository_url: "https://github.com/FlorianGubler-Home/k8s-infra"
 # Initial app set managed directly by Ansible during cluster bootstrap.
 argocd_applications:
   - name: "flo-home-k8s-infra-traefik"
-    sync_wave: -10
+    sync_wave: -50
     destination_namespace: "traefik"
     source:
       repo_url: "{{ argocd_repository_url }}"
@@ -29,6 +29,91 @@ argocd_applications:
       timeout: "600s"
       resources:
         - "deployment/traefik"
+      crds:
+        - "ingressroutes.traefik.io"
+        - "serverstransports.traefik.io"
+
+  - name: "flo-home-k8s-infra-sealed-secrets"
+    sync_wave: -49
+    destination_namespace: "kube-system"
+    source:
+      repo_url: "{{ argocd_repository_url }}"
+      path: "infra/sealed-secrets"
+      target_revision: "HEAD"
+    sync_policy:
+      prune: true
+      self_heal: true
+    wait_for:
+      namespace: "kube-system"
+      crds:
+        - "sealedsecrets.bitnami.com"
+      resources:
+        - "deployment/sealed-secrets-controller"
+
+  - name: "flo-home-k8s-infra-cert-manager-controller"
+    sync_wave: -48
+    destination_namespace: "cert-manager"
+    ignore_webhook_ca: true
+    source:
+      repo_url: "{{ argocd_repository_url }}"
+      path: "infra/cert-manager-controller"
+      target_revision: "HEAD"
+      helm_release_name: "cert-manager"
+    sync_policy:
+      prune: true
+      self_heal: true
+    wait_for:
+      namespace: "cert-manager"
+      crds:
+        - "certificates.cert-manager.io"
+        - "certificaterequests.cert-manager.io"
+        - "clusterissuers.cert-manager.io"
+      resources:
+        - "deployment/cert-manager"
+        - "deployment/cert-manager-webhook"
+        - "deployment/cert-manager-cainjector"
+      webhook_probe: "cert-manager"
+
+  - name: "flo-home-k8s-infra-metallb-controller"
+    sync_wave: -47
+    destination_namespace: "metallb-system"
+    ignore_webhook_ca: true
+    source:
+      repo_url: "{{ argocd_repository_url }}"
+      path: "infra/metallb-controller"
+      target_revision: "HEAD"
+      helm_release_name: "metallb"
+    sync_policy:
+      prune: true
+      self_heal: true
+    wait_for:
+      namespace: "metallb-system"
+      crds:
+        - "ipaddresspools.metallb.io"
+        - "l2advertisements.metallb.io"
+      resources:
+        - "deployment/metallb-controller"
+        - "daemonset/metallb-speaker"
+      webhook_probe: "metallb"
+
+  - name: "flo-home-k8s-infra-prometheus-operator"
+    sync_wave: -46
+    destination_namespace: "prometheus"
+    source:
+      repo_url: "{{ argocd_repository_url }}"
+      path: "infra/prometheus-operator"
+      target_revision: "HEAD"
+      helm_release_name: "prometheus-operator"
+    sync_policy:
+      prune: true
+      self_heal: true
+    wait_for:
+      namespace: "prometheus"
+      crds:
+        - "prometheuses.monitoring.coreos.com"
+        - "servicemonitors.monitoring.coreos.com"
+      resources:
+        - "deployment/prometheus-operator-operator"
 
   - name: "flo-home-k8s-infra-argocd"
     sync_wave: -9
@@ -45,17 +130,6 @@ argocd_applications:
       timeout: "600s"
       resources:
         - "deployment/argocd-server"
-
-  - name: "flo-home-k8s-infra-sealed-secrets"
-    sync_wave: -8
-    destination_namespace: "kube-system"
-    source:
-      repo_url: "{{ argocd_repository_url }}"
-      path: "infra/sealed-secrets"
-      target_revision: "HEAD"
-    sync_policy:
-      prune: true
-      self_heal: true
 
   - name: "flo-home-k8s-infra-cert-manager"
     sync_wave: -7
@@ -134,14 +208,13 @@ argocd_applications:
       prune: true
       self_heal: true
 
-  - name: "flo-home-k8s-infra-production"
+  - name: "flo-home-k8s-infra-apps"
     sync_wave: 0
-    destination_namespace: "production"
+    destination_namespace: "apps"
     source:
       repo_url: "{{ argocd_repository_url }}"
-      path: "infra/production"
+      path: "infra/apps"
       target_revision: "HEAD"
     sync_policy:
       prune: true
       self_heal: true
-

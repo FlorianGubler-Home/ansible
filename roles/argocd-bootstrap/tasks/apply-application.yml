@@ -1,0 +1,187 @@
+---
+- name: "Apply {{ application.name }}"
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - "--kubeconfig={{ argocd_kubeconfig_path }}"
+      - apply
+      - -f
+      - "/tmp/argocd-applications/{{ application.name }}.yml"
+  become: yes
+  changed_when: false
+
+- name: "Wait for any active sync of {{ application.name }}"
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - "--kubeconfig={{ argocd_kubeconfig_path }}"
+      - -n
+      - "{{ argocd_namespace }}"
+      - get
+      - application
+      - "{{ application.name }}"
+      - "-o=jsonpath={.operation}"
+  register: application_operation
+  until: application_operation.rc == 0 and application_operation.stdout | trim == ""
+  retries: 60
+  delay: 10
+  become: yes
+  changed_when: false
+
+- name: "Read last sync phase for {{ application.name }}"
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - "--kubeconfig={{ argocd_kubeconfig_path }}"
+      - -n
+      - "{{ argocd_namespace }}"
+      - get
+      - application
+      - "{{ application.name }}"
+      - "-o=jsonpath={.status.operationState.phase}"
+  register: application_phase
+  become: yes
+  changed_when: false
+
+- name: "Retry failed sync of {{ application.name }}"
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - "--kubeconfig={{ argocd_kubeconfig_path }}"
+      - -n
+      - "{{ argocd_namespace }}"
+      - patch
+      - application
+      - "{{ application.name }}"
+      - --type=merge
+      - -p
+      - "{{ {'operation': {'initiatedBy': {'username': 'ansible-bootstrap'}, 'sync': {'prune': application.sync_policy.prune | default(true)}}} | to_json }}"
+  when: application_phase.stdout | trim in ['Failed', 'Error']
+  become: yes
+
+- name: "Wait for {{ application.name }} to sync"
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - "--kubeconfig={{ argocd_kubeconfig_path }}"
+      - -n
+      - "{{ argocd_namespace }}"
+      - get
+      - application
+      - "{{ application.name }}"
+      - -o
+      - json
+  register: application_status
+  until:
+    - application_status.rc == 0
+    - (application_status.stdout | from_json).status.sync.status | default('') == 'Synced'
+    - (application_status.stdout | from_json).status.operationState.phase | default('') == 'Succeeded'
+    - (application_status.stdout | from_json).operation | default(none) == none
+  retries: 60
+  delay: 10
+  when: application.wait_for is defined
+  become: yes
+  changed_when: false
+
+- name: "Wait for CRDs required by {{ application.name }} to exist"
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - "--kubeconfig={{ argocd_kubeconfig_path }}"
+      - get
+      - "crd/{{ crd }}"
+  loop: "{{ application.wait_for.crds | default([]) }}"
+  loop_control:
+    loop_var: crd
+  register: crd_exists
+  until: crd_exists.rc == 0
+  retries: 60
+  delay: 10
+  become: yes
+  changed_when: false
+
+- name: "Wait for CRDs required by {{ application.name }} to be established"
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - "--kubeconfig={{ argocd_kubeconfig_path }}"
+      - wait
+      - --for=condition=Established
+      - "crd/{{ crd }}"
+      - "--timeout={{ application.wait_for.timeout | default(argocd_default_wait_timeout) }}"
+  loop: "{{ application.wait_for.crds | default([]) }}"
+  loop_control:
+    loop_var: crd
+  become: yes
+  changed_when: false
+
+- name: "Wait for workloads required by {{ application.name }} to exist"
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - "--kubeconfig={{ argocd_kubeconfig_path }}"
+      - -n
+      - "{{ application.wait_for.namespace | default(application.destination_namespace) }}"
+      - get
+      - "{{ workload }}"
+  loop: "{{ application.wait_for.resources | default([]) }}"
+  loop_control:
+    loop_var: workload
+  register: workload_exists
+  until: workload_exists.rc == 0
+  retries: 60
+  delay: 10
+  become: yes
+  changed_when: false
+
+- name: "Wait for workloads required by {{ application.name }} to roll out"
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - "--kubeconfig={{ argocd_kubeconfig_path }}"
+      - -n
+      - "{{ application.wait_for.namespace | default(application.destination_namespace) }}"
+      - rollout
+      - status
+      - "{{ workload }}"
+      - "--timeout={{ application.wait_for.timeout | default(argocd_default_wait_timeout) }}"
+  loop: "{{ application.wait_for.resources | default([]) }}"
+  loop_control:
+    loop_var: workload
+  become: yes
+  changed_when: false
+
+- name: "Wait for {{ application.name }} admission webhook"
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - "--kubeconfig={{ argocd_kubeconfig_path }}"
+      - create
+      - --dry-run=server
+      - -f
+      - "-"
+    stdin: |
+      {% if application.wait_for.webhook_probe == 'cert-manager' %}
+      apiVersion: cert-manager.io/v1
+      kind: ClusterIssuer
+      metadata:
+        generateName: bootstrap-readiness-
+      spec:
+        selfSigned: {}
+      {% elif application.wait_for.webhook_probe == 'metallb' %}
+      apiVersion: metallb.io/v1beta1
+      kind: IPAddressPool
+      metadata:
+        generateName: bootstrap-readiness-
+        namespace: metallb-system
+      spec:
+        addresses:
+          - 198.18.255.254/32
+      {% endif %}
+  when: application.wait_for.webhook_probe | default('') in ['cert-manager', 'metallb']
+  register: webhook_probe
+  until: webhook_probe.rc == 0
+  retries: 60
+  delay: 10
+  become: yes
+  changed_when: false

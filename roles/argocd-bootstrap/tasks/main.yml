@@ -144,18 +144,9 @@
   loop: "{{ argocd_applications | sort(attribute='sync_wave') }}"
   become: yes
 
-- name: Apply ArgoCD applications
-  ansible.builtin.shell: |
-    kubectl --kubeconfig={{ argocd_kubeconfig_path }} apply -f /tmp/argocd-applications/{{ item.name }}.yml
+- name: Apply applications in dependency order and wait for providers
+  ansible.builtin.include_tasks: apply-application.yml
   loop: "{{ argocd_applications | sort(attribute='sync_wave') }}"
-  become: yes
-  changed_when: false
-
-- name: Wait for application resources declared via wait_for
-  ansible.builtin.shell: |
-    kubectl --kubeconfig={{ argocd_kubeconfig_path }} -n {{ item.0.wait_for.namespace | default(item.0.destination_namespace) }} rollout status {{ item.1 }} --timeout={{ item.0.wait_for.timeout | default(argocd_default_wait_timeout) }}
-  loop: "{{ argocd_applications | subelements('wait_for.resources', skip_missing=True) }}"
-  become: yes
-  changed_when: false
-
-
+  loop_control:
+    loop_var: application
+    label: "{{ application.name }}"
