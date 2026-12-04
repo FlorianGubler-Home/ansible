@@ -14,34 +14,6 @@ argocd_repository_url: "https://github.com/FlorianGubler-Home/k8s-infra"
 
 # Initial app set managed directly by Ansible during cluster bootstrap.
 argocd_applications:
-  - name: "flo-home-calico-operator"
-    sync_wave: -20
-    destination_namespace: "tigera-operator"
-    source:
-      repo_url: "https://docs.tigera.io/calico/charts"
-      chart: "tigera-operator"
-      target_revision: "{{ calico_version }}"
-    sync_policy:
-      prune: true
-      self_heal: true
-
-  - name: "flo-home-k8s-infra-calico"
-    sync_wave: -19
-    destination_namespace: "calico-system"
-    source:
-      repo_url: "{{ argocd_repository_url }}"
-      path: "infra/calico"
-      target_revision: "HEAD"
-    sync_policy:
-      prune: true
-      self_heal: true
-    wait_for:
-      namespace: "calico-system"
-      timeout: "600s"
-      resources:
-        - "deployment/calico-kube-controllers"
-        - "daemonset/calico-node"
-
   - name: "flo-home-k8s-infra-traefik"
     sync_wave: -10
     destination_namespace: "traefik"
