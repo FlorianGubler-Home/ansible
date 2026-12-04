@@ -24,7 +24,7 @@
     set -a
     . /etc/environment
     set +a
-    kubectl --kubeconfig={{ argocd_kubeconfig_path }} apply -f {{ argocd_install_manifest_url }}
+    kubectl --kubeconfig={{ argocd_kubeconfig_path }} apply -f {{ argocd_install_manifest_url }} -n {{ argocd_namespace }}
   args:
     executable: /bin/bash
   become: yes
