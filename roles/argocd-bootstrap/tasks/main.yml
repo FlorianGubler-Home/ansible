@@ -8,6 +8,8 @@
       - argocd_applications | length > 0
       - argocd_repository_url is defined
       - argocd_repository_url | length > 0
+      - argocd_repository_username is defined
+      - argocd_repository_username | length > 0
       - vault_argocd_repository_pat is defined and vault_argocd_repository_pat | length > 0
     fail_msg: "ArgoCD bootstrap variables are missing. Check group_vars and vault values."
 
@@ -120,9 +122,8 @@
     stringData:
       type: git
       url: {{ argocd_repository_url }}
-      username: argocd
-      password: |
-    {{ vault_argocd_repository_pat | indent(8, true) }}
+      username: {{ argocd_repository_username | quote }}
+      password: {{ vault_argocd_repository_pat | trim | quote }}
     EOF
   become: yes
   no_log: true

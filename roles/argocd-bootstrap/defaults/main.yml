@@ -2,5 +2,6 @@
 argocd_kubeconfig_path: "/root/.kube/config"
 argocd_install_manifest_url: "https://raw.githubusercontent.com/argoproj/argo-cd/{{ argocd_version }}/manifests/install.yaml"
 argocd_repository_secret_name: "flo-home-repository"
+argocd_repository_username: "x-access-token"
 argocd_default_wait_timeout: "600s"
 
