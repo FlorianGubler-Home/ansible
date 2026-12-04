@@ -64,3 +64,102 @@ argocd_applications:
       prune: true
       self_heal: true
 
+  - name: "flo-home-k8s-infra-sealed-secrets"
+    sync_wave: -8
+    destination_namespace: "kube-system"
+    source:
+      repo_url: "{{ argocd_repository_url }}"
+      path: "infra/sealed-secrets"
+      target_revision: "HEAD"
+    sync_policy:
+      prune: true
+      self_heal: true
+
+  - name: "flo-home-k8s-infra-cert-manager"
+    sync_wave: -7
+    destination_namespace: "cert-manager"
+    source:
+      repo_url: "{{ argocd_repository_url }}"
+      path: "infra/cert-manager"
+      target_revision: "HEAD"
+    sync_policy:
+      prune: true
+      self_heal: true
+
+  - name: "flo-home-k8s-infra-metallb"
+    sync_wave: -6
+    destination_namespace: "metallb-system"
+    source:
+      repo_url: "{{ argocd_repository_url }}"
+      path: "infra/metallb"
+      target_revision: "HEAD"
+    sync_policy:
+      prune: true
+      self_heal: true
+
+  - name: "flo-home-k8s-infra-persistent-volumes"
+    sync_wave: -5
+    destination_namespace: "default"
+    source:
+      repo_url: "{{ argocd_repository_url }}"
+      path: "infra/persistent-volumes"
+      target_revision: "HEAD"
+    sync_policy:
+      prune: true
+      self_heal: true
+
+  - name: "flo-home-k8s-infra-prometheus"
+    sync_wave: -4
+    destination_namespace: "prometheus"
+    source:
+      repo_url: "{{ argocd_repository_url }}"
+      path: "infra/prometheus"
+      target_revision: "HEAD"
+    sync_policy:
+      prune: true
+      self_heal: true
+
+  - name: "flo-home-k8s-infra-grafana"
+    sync_wave: -3
+    destination_namespace: "grafana"
+    source:
+      repo_url: "{{ argocd_repository_url }}"
+      path: "infra/grafana"
+      target_revision: "HEAD"
+    sync_policy:
+      prune: true
+      self_heal: true
+
+  - name: "flo-home-k8s-infra-cloudflare"
+    sync_wave: -2
+    destination_namespace: "cloudflare"
+    source:
+      repo_url: "{{ argocd_repository_url }}"
+      path: "infra/cloudflare"
+      target_revision: "HEAD"
+    sync_policy:
+      prune: true
+      self_heal: true
+
+  - name: "flo-home-k8s-infra-ci-access"
+    sync_wave: -1
+    destination_namespace: "default"
+    source:
+      repo_url: "{{ argocd_repository_url }}"
+      path: "infra/ci-access"
+      target_revision: "HEAD"
+    sync_policy:
+      prune: true
+      self_heal: true
+
+  - name: "flo-home-k8s-infra-production"
+    sync_wave: 0
+    destination_namespace: "production"
+    source:
+      repo_url: "{{ argocd_repository_url }}"
+      path: "infra/production"
+      target_revision: "HEAD"
+    sync_policy:
+      prune: true
+      self_heal: true
+
