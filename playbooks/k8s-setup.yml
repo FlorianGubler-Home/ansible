@@ -39,16 +39,6 @@
     - role: k8s-master-init
       tags: [master, init]
 
-# ArgoCD bootstrap play
-- name: Bootstrap ArgoCD and register applications
-  hosts: "{{ groups['k8s_master'] | intersect(groups[env_group]) | first }}"
-  gather_facts: yes
-  become: no
-
-  roles:
-    - role: argocd-bootstrap
-      tags: [argocd, gitops]
-
 # Worker join play
 - name: Join Kubernetes Workers
   hosts: "k8s_worker:&{{ env_group }}"
@@ -73,3 +63,24 @@
       ansible.builtin.debug:
         msg: "{{ inventory_hostname }} successfully joined the cluster"
       tags: [worker, join]
+
+# CNI bootstrap play
+- name: Bootstrap Calico networking
+  hosts: "{{ groups['k8s_master'] | intersect(groups[env_group]) | first }}"
+  gather_facts: yes
+  become: no
+
+  roles:
+    - role: k8s-calico-bootstrap
+      tags: [calico, cni]
+
+# ArgoCD bootstrap play
+- name: Bootstrap ArgoCD and register applications
+  hosts: "{{ groups['k8s_master'] | intersect(groups[env_group]) | first }}"
+  gather_facts: yes
+  become: no
+
+  roles:
+    - role: argocd-bootstrap
+      tags: [argocd, gitops]
+

@@ -1,0 +1,5 @@
+---
+calico_kubeconfig_path: "/root/.kube/config"
+calico_operator_manifest_url: "https://raw.githubusercontent.com/projectcalico/calico/{{ calico_version }}/manifests/tigera-operator.yaml"
+calico_wait_timeout: "600s"
+
