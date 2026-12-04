@@ -24,6 +24,11 @@ argocd_applications:
     sync_policy:
       prune: true
       self_heal: true
+    wait_for:
+      namespace: "traefik"
+      timeout: "600s"
+      resources:
+        - "deployment/traefik"
 
   - name: "flo-home-k8s-infra-argocd"
     sync_wave: -9
@@ -35,6 +40,11 @@ argocd_applications:
     sync_policy:
       prune: true
       self_heal: true
+    wait_for:
+      namespace: "argocd"
+      timeout: "600s"
+      resources:
+        - "deployment/argocd-server"
 
   - name: "flo-home-k8s-infra-sealed-secrets"
     sync_wave: -8
