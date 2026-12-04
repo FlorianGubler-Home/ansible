@@ -27,7 +27,7 @@ argocd_applications:
 
   - name: "flo-home-k8s-infra-calico"
     sync_wave: -19
-    destination_namespace: "tigera-operator"
+    destination_namespace: "calico-system"
     source:
       repo_url: "{{ argocd_repository_url }}"
       path: "infra/calico"
@@ -52,3 +52,15 @@ argocd_applications:
     sync_policy:
       prune: true
       self_heal: true
+
+  - name: "flo-home-k8s-infra-argocd"
+    sync_wave: -9
+    destination_namespace: "argocd"
+    source:
+      repo_url: "{{ argocd_repository_url }}"
+      path: "infra/argocd"
+      target_revision: "HEAD"
+    sync_policy:
+      prune: true
+      self_heal: true
+
