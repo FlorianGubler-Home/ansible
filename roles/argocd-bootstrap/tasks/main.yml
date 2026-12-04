@@ -1,0 +1,85 @@
+---
+- name: Validate ArgoCD bootstrap variables
+  ansible.builtin.assert:
+    that:
+      - argocd_version is defined
+      - argocd_namespace is defined
+      - argocd_applications is defined
+      - argocd_applications | length > 0
+      - argocd_repository_url is defined
+      - argocd_repository_url | length > 0
+      - vault_argocd_repository_pat is defined and vault_argocd_repository_pat | length > 0
+    fail_msg: "ArgoCD bootstrap variables are missing. Check group_vars and vault values."
+
+- name: Ensure ArgoCD namespace exists
+  ansible.builtin.shell: |
+    kubectl --kubeconfig={{ argocd_kubeconfig_path }} create namespace {{ argocd_namespace }} --dry-run=client -o yaml |
+      kubectl --kubeconfig={{ argocd_kubeconfig_path }} apply -f -
+  become: yes
+  changed_when: false
+
+- name: Install ArgoCD control plane
+  ansible.builtin.shell: |
+    set -euo pipefail
+    kubectl --kubeconfig={{ argocd_kubeconfig_path }} apply -f {{ argocd_install_manifest_url }}
+  become: yes
+  register: argocd_install
+  changed_when: argocd_install.stdout is search('created|configured')
+
+- name: Wait for ArgoCD API server
+  ansible.builtin.shell: |
+    kubectl --kubeconfig={{ argocd_kubeconfig_path }} -n {{ argocd_namespace }} rollout status deployment/argocd-server --timeout=300s
+  become: yes
+  changed_when: false
+
+- name: Create ArgoCD repository secret from vault value
+  ansible.builtin.shell: |
+    cat <<'EOF' | kubectl --kubeconfig={{ argocd_kubeconfig_path }} apply -f -
+    apiVersion: v1
+    kind: Secret
+    metadata:
+      name: {{ argocd_repository_secret_name }}
+      namespace: {{ argocd_namespace }}
+      labels:
+        argocd.argoproj.io/secret-type: repository
+    stringData:
+      type: git
+      url: {{ argocd_repository_url }}
+      username: argocd
+      password: |
+    {{ vault_argocd_repository_pat | indent(8, true) }}
+    EOF
+  become: yes
+  no_log: true
+  changed_when: false
+
+- name: Create local directory for generated ArgoCD applications
+  ansible.builtin.file:
+    path: /tmp/argocd-applications
+    state: directory
+    mode: '0700'
+  become: yes
+
+- name: Render ArgoCD applications from Ansible variables
+  ansible.builtin.template:
+    src: application.yml.j2
+    dest: "/tmp/argocd-applications/{{ item.name }}.yml"
+    mode: '0600'
+  loop: "{{ argocd_applications | sort(attribute='sync_wave') }}"
+  become: yes
+
+- name: Apply ArgoCD applications
+  ansible.builtin.shell: |
+    kubectl --kubeconfig={{ argocd_kubeconfig_path }} apply -f /tmp/argocd-applications/{{ item.name }}.yml
+  loop: "{{ argocd_applications | sort(attribute='sync_wave') }}"
+  become: yes
+  changed_when: false
+
+- name: Wait for application resources declared via wait_for
+  ansible.builtin.shell: |
+    kubectl --kubeconfig={{ argocd_kubeconfig_path }} -n {{ item.0.wait_for.namespace | default(item.0.destination_namespace) }} rollout status {{ item.1 }} --timeout={{ item.0.wait_for.timeout | default(argocd_default_wait_timeout) }}
+  loop: "{{ argocd_applications | subelements('wait_for.resources', skip_missing=True) }}"
+  become: yes
+  changed_when: false
+
+

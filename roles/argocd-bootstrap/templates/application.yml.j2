@@ -1,0 +1,33 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: {{ item.name }}
+  namespace: {{ argocd_namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "{{ item.sync_wave | default(0) }}"
+spec:
+  project: {{ item.project | default('default') }}
+  source:
+    repoURL: {{ item.source.repo_url }}
+{% if item.source.chart is defined %}
+    chart: {{ item.source.chart }}
+{% else %}
+    path: {{ item.source.path }}
+{% endif %}
+    targetRevision: {{ item.source.target_revision | default('HEAD') }}
+{% if item.source.helm_values is defined %}
+    helm:
+      values: |
+{{ item.source.helm_values | indent(8, true) }}
+{% endif %}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: {{ item.destination_namespace }}
+  syncPolicy:
+    automated:
+      prune: {{ item.sync_policy.prune | default(true) | lower }}
+      selfHeal: {{ item.sync_policy.self_heal | default(true) | lower }}
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+
