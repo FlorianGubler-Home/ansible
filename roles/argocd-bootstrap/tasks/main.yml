@@ -41,13 +41,17 @@
     http_proxy_value="${HTTP_PROXY:-${http_proxy:-}}"
     https_proxy_value="${HTTPS_PROXY:-${https_proxy:-$http_proxy_value}}"
     no_proxy_value="${NO_PROXY:-${no_proxy:-}}"
-    argocd_no_proxy_entries="argocd-repo-server,argocd-repo-server.{{ argocd_namespace }},argocd-repo-server.{{ argocd_namespace }}.svc,argocd-repo-server.{{ argocd_namespace }}.svc.cluster.local,argocd-server,argocd-server.{{ argocd_namespace }},argocd-server.{{ argocd_namespace }}.svc,argocd-server.{{ argocd_namespace }}.svc.cluster.local"
+    argocd_no_proxy_entries="argocd-repo-server,argocd-repo-server:8081,argocd-repo-server.{{ argocd_namespace }},argocd-repo-server.{{ argocd_namespace }}:8081,argocd-repo-server.{{ argocd_namespace }}.svc,argocd-repo-server.{{ argocd_namespace }}.svc:8081,argocd-repo-server.{{ argocd_namespace }}.svc.cluster.local,argocd-repo-server.{{ argocd_namespace }}.svc.cluster.local:8081,argocd-server,argocd-server.{{ argocd_namespace }},argocd-server.{{ argocd_namespace }}.svc,argocd-server.{{ argocd_namespace }}.svc.cluster.local"
+    repo_server_cluster_ip=$(kubectl --kubeconfig={{ argocd_kubeconfig_path }} -n {{ argocd_namespace }} get svc argocd-repo-server -o jsonpath='{.spec.clusterIP}' 2>/dev/null || true)
+    normalized_k8s_no_proxy="{{ k8s_no_proxy_entries | default('') }}"
+    normalized_k8s_no_proxy="${normalized_k8s_no_proxy//\*\.svc/.svc}"
+    normalized_k8s_no_proxy="${normalized_k8s_no_proxy//\*\.svc\.cluster\.local/.svc.cluster.local}"
 
-    if [ -n "{{ k8s_no_proxy_entries | default('') }}" ]; then
+    if [ -n "$normalized_k8s_no_proxy" ]; then
       if [ -n "$no_proxy_value" ]; then
-        no_proxy_value="$no_proxy_value,{{ k8s_no_proxy_entries }}"
+        no_proxy_value="$no_proxy_value,$normalized_k8s_no_proxy"
       else
-        no_proxy_value="{{ k8s_no_proxy_entries }}"
+        no_proxy_value="$normalized_k8s_no_proxy"
       fi
     fi
 
@@ -55,6 +59,10 @@
       no_proxy_value="$no_proxy_value,$argocd_no_proxy_entries"
     else
       no_proxy_value="$argocd_no_proxy_entries"
+    fi
+
+    if [ -n "$repo_server_cluster_ip" ] && [ "$repo_server_cluster_ip" != "None" ]; then
+      no_proxy_value="$no_proxy_value,$repo_server_cluster_ip"
     fi
 
     kubectl --kubeconfig={{ argocd_kubeconfig_path }} -n {{ argocd_namespace }} set env \
