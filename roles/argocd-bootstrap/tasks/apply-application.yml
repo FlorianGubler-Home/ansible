@@ -95,7 +95,7 @@
     loop_var: crd
   register: crd_exists
   until: crd_exists.rc == 0
-  retries: 60
+  retries: 10
   delay: 10
   become: yes
   changed_when: false
