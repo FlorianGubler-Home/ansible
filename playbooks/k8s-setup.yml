@@ -39,6 +39,16 @@
     - role: k8s-master-init
       tags: [master, init]
 
+# ArgoCD bootstrap play
+- name: Bootstrap ArgoCD and register applications
+  hosts: "{{ groups['k8s_master'] | intersect(groups[env_group]) | first }}"
+  gather_facts: yes
+  become: no
+
+  roles:
+    - role: argocd-bootstrap
+      tags: [argocd, gitops]
+
 # Worker join play
 - name: Join Kubernetes Workers
   hosts: "k8s_worker:&{{ env_group }}"

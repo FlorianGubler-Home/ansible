@@ -1,0 +1,54 @@
+---
+k8s_version: "1.32.0"
+k8s_minor_version: "{{ k8s_version | regex_replace('^([0-9]+\\.[0-9]+).*$', '\\1') }}"
+k8s_pod_cidr: "172.16.0.0/16"
+k8s_service_cidr: "10.96.0.0/12"
+k8s_no_proxy_entries: "{{ k8s_pod_cidr }},{{ k8s_service_cidr }},localhost,127.0.0.1,::1,kubernetes,kubernetes.default,kubernetes.default.svc,kubernetes.default.svc.cluster.local,*.svc,*.svc.cluster.local,cluster.local"
+crio_version: "1.32"
+calico_version: "v3.27.0"
+
+argocd_version: "v2.14.6"
+argocd_namespace: "argocd"
+
+argocd_repository_url: "https://github.com/FlorianGubler-Home/k8s-infra"
+
+# Initial app set managed directly by Ansible during cluster bootstrap.
+argocd_applications:
+  - name: "flo-home-calico-operator"
+    sync_wave: -20
+    destination_namespace: "tigera-operator"
+    source:
+      repo_url: "https://docs.tigera.io/calico/charts"
+      chart: "tigera-operator"
+      target_revision: "{{ calico_version }}"
+    sync_policy:
+      prune: true
+      self_heal: true
+
+  - name: "flo-home-k8s-infra-calico"
+    sync_wave: -19
+    destination_namespace: "tigera-operator"
+    source:
+      repo_url: "{{ argocd_repository_url }}"
+      path: "infra/calico"
+      target_revision: "HEAD"
+    sync_policy:
+      prune: true
+      self_heal: true
+    wait_for:
+      namespace: "calico-system"
+      timeout: "600s"
+      resources:
+        - "deployment/calico-kube-controllers"
+        - "daemonset/calico-node"
+
+  - name: "flo-home-k8s-infra-traefik"
+    sync_wave: -10
+    destination_namespace: "traefik"
+    source:
+      repo_url: "{{ argocd_repository_url }}"
+      path: "infra/traefik"
+      target_revision: "HEAD"
+    sync_policy:
+      prune: true
+      self_heal: true
