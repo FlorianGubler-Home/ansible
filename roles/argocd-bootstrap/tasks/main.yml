@@ -21,7 +21,12 @@
 - name: Install ArgoCD control plane
   ansible.builtin.shell: |
     set -euo pipefail
+    set -a
+    . /etc/environment
+    set +a
     kubectl --kubeconfig={{ argocd_kubeconfig_path }} apply -f {{ argocd_install_manifest_url }}
+  args:
+    executable: /bin/bash
   become: yes
   register: argocd_install
   changed_when: argocd_install.stdout is search('created|configured')
