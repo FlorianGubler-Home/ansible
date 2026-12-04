@@ -21,12 +21,12 @@
     set -a
     . /etc/environment
     set +a
-    kubectl --kubeconfig={{ calico_kubeconfig_path }} apply -f {{ calico_operator_manifest_url }}
+    kubectl --kubeconfig={{ calico_kubeconfig_path }} apply --server-side --force-conflicts -f {{ calico_operator_manifest_url }}
   args:
     executable: /bin/bash
   become: yes
   register: calico_operator_install
-  changed_when: calico_operator_install.stdout is search('created|configured')
+  changed_when: false
 
 - name: Wait for Tigera Installation CRD
   ansible.builtin.shell: |
@@ -58,7 +58,7 @@
     executable: /bin/bash
   become: yes
   register: calico_installation_apply
-  changed_when: calico_installation_apply.stdout is search('created|configured')
+  changed_when: false
 
 - name: Wait for Tigera operator to be available
   ansible.builtin.shell: |
