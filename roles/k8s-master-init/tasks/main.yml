@@ -13,6 +13,15 @@
     set -a
     . /etc/environment
     set +a
+    no_proxy_entries="{{ k8s_no_proxy_entries }}"
+    no_proxy_entries="${no_proxy_entries//\*\.svc/.svc}"
+    no_proxy_entries="${no_proxy_entries//\*\.svc\.cluster\.local/.svc.cluster.local}"
+    existing_no_proxy="${NO_PROXY:-}"
+    if [ -n "${no_proxy:-}" ]; then
+      existing_no_proxy="${existing_no_proxy:+$existing_no_proxy,}$no_proxy"
+    fi
+    export NO_PROXY="${existing_no_proxy:+$existing_no_proxy,}$no_proxy_entries"
+    export no_proxy="$NO_PROXY"
     kubeadm init \
       --cri-socket unix:///var/run/crio/crio.sock \
       --pod-network-cidr="{{ k8s_pod_cidr }}" \
