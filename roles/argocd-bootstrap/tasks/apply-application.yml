@@ -23,7 +23,7 @@
       - "-o=jsonpath={.operation}"
   register: application_operation
   until: application_operation.rc == 0 and application_operation.stdout | trim == ""
-  retries: 60
+  retries: 10
   delay: 10
   become: yes
   changed_when: false
@@ -77,7 +77,7 @@
     - (application_status.stdout | from_json).status.sync.status | default('') == 'Synced'
     - (application_status.stdout | from_json).status.operationState.phase | default('') == 'Succeeded'
     - (application_status.stdout | from_json).operation | default(none) == none
-  retries: 60
+  retries: 10
   delay: 10
   when: application.wait_for is defined
   become: yes
@@ -129,7 +129,7 @@
     loop_var: workload
   register: workload_exists
   until: workload_exists.rc == 0
-  retries: 60
+  retries: 10
   delay: 10
   become: yes
   changed_when: false
