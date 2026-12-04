@@ -12,16 +12,6 @@
     path: /etc/kubernetes/bootstrap-kubelet.conf
   register: bootstrap_kubelet_config
 
-- name: Reset incomplete kubeadm join
-  ansible.builtin.shell: |
-    kubeadm reset -f
-  become: yes
-  when:
-    - kubelet_config.stat.exists
-    - not bootstrap_kubelet_config.stat.exists
-  register: kubeadm_reset
-  changed_when: kubeadm_reset.rc == 0
-
 - name: Recheck kubelet config after reset
   ansible.builtin.stat:
     path: /etc/kubernetes/kubelet.conf
