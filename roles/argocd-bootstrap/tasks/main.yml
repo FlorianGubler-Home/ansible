@@ -41,6 +41,7 @@
     http_proxy_value="${HTTP_PROXY:-${http_proxy:-}}"
     https_proxy_value="${HTTPS_PROXY:-${https_proxy:-$http_proxy_value}}"
     no_proxy_value="${NO_PROXY:-${no_proxy:-}}"
+    argocd_no_proxy_entries="argocd-repo-server,argocd-repo-server.{{ argocd_namespace }},argocd-repo-server.{{ argocd_namespace }}.svc,argocd-repo-server.{{ argocd_namespace }}.svc.cluster.local,argocd-server,argocd-server.{{ argocd_namespace }},argocd-server.{{ argocd_namespace }}.svc,argocd-server.{{ argocd_namespace }}.svc.cluster.local"
 
     if [ -n "{{ k8s_no_proxy_entries | default('') }}" ]; then
       if [ -n "$no_proxy_value" ]; then
@@ -48,6 +49,12 @@
       else
         no_proxy_value="{{ k8s_no_proxy_entries }}"
       fi
+    fi
+
+    if [ -n "$no_proxy_value" ]; then
+      no_proxy_value="$no_proxy_value,$argocd_no_proxy_entries"
+    else
+      no_proxy_value="$argocd_no_proxy_entries"
     fi
 
     kubectl --kubeconfig={{ argocd_kubeconfig_path }} -n {{ argocd_namespace }} set env \
