@@ -29,7 +29,40 @@
     executable: /bin/bash
   become: yes
   register: argocd_install
-  changed_when: argocd_install.stdout is search('created|configured')
+  changed_when: false
+
+- name: Configure ArgoCD proxy environment from /etc/environment
+  ansible.builtin.shell: |
+    set -euo pipefail
+    set -a
+    . /etc/environment
+    set +a
+
+    http_proxy_value="${HTTP_PROXY:-${http_proxy:-}}"
+    https_proxy_value="${HTTPS_PROXY:-${https_proxy:-$http_proxy_value}}"
+    no_proxy_value="${NO_PROXY:-${no_proxy:-}}"
+
+    if [ -n "{{ k8s_no_proxy_entries | default('') }}" ]; then
+      if [ -n "$no_proxy_value" ]; then
+        no_proxy_value="$no_proxy_value,{{ k8s_no_proxy_entries }}"
+      else
+        no_proxy_value="{{ k8s_no_proxy_entries }}"
+      fi
+    fi
+
+    kubectl --kubeconfig={{ argocd_kubeconfig_path }} -n {{ argocd_namespace }} set env \
+      deploy/argocd-repo-server \
+      statefulset/argocd-application-controller \
+      HTTP_PROXY="$http_proxy_value" \
+      HTTPS_PROXY="$https_proxy_value" \
+      NO_PROXY="$no_proxy_value" \
+      http_proxy="$http_proxy_value" \
+      https_proxy="$https_proxy_value" \
+      no_proxy="$no_proxy_value"
+  args:
+    executable: /bin/bash
+  become: yes
+  changed_when: false
 
 - name: Wait for ArgoCD API server pods to be created
   ansible.builtin.shell: |
@@ -39,6 +72,18 @@
   retries: 30
   delay: 10
   until: (argocd_server_pod_count.stdout | trim | int) > 0
+  changed_when: false
+
+- name: Wait for ArgoCD repo-server deployment rollout
+  ansible.builtin.shell: |
+    kubectl --kubeconfig={{ argocd_kubeconfig_path }} -n {{ argocd_namespace }} rollout status deployment/argocd-repo-server --timeout=300s
+  become: yes
+  changed_when: false
+
+- name: Wait for ArgoCD application-controller rollout
+  ansible.builtin.shell: |
+    kubectl --kubeconfig={{ argocd_kubeconfig_path }} -n {{ argocd_namespace }} rollout status statefulset/argocd-application-controller --timeout=300s
+  become: yes
   changed_when: false
 
 - name: Wait for ArgoCD API server pods to be ready
