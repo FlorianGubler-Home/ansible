@@ -28,7 +28,7 @@
   become: yes
   changed_when: false
 
-- name: "Read last sync phase for {{ application.name }}"
+- name: "Read current configuration and last sync phase for {{ application.name }}"
   ansible.builtin.command:
     argv:
       - kubectl
@@ -38,8 +38,9 @@
       - get
       - application
       - "{{ application.name }}"
-      - "-o=jsonpath={.status.operationState.phase}"
-  register: application_phase
+      - -o
+      - json
+  register: application_current
   become: yes
   changed_when: false
 
@@ -55,8 +56,8 @@
       - "{{ application.name }}"
       - --type=merge
       - -p
-      - "{{ {'operation': {'initiatedBy': {'username': 'ansible-bootstrap'}, 'sync': {'prune': application.sync_policy.prune | default(true)}}} | to_json }}"
-  when: application_phase.stdout | trim in ['Failed', 'Error']
+      - "{{ {'operation': {'initiatedBy': {'username': 'ansible-bootstrap'}, 'sync': {'prune': (application_current.stdout | from_json).spec.syncPolicy.automated.prune | default(true), 'syncOptions': (application_current.stdout | from_json).spec.syncPolicy.syncOptions}}} | to_json }}"
+  when: (application_current.stdout | from_json).status.operationState.phase | default('') in ['Failed', 'Error']
   become: yes
 
 - name: "Wait for {{ application.name }} to sync"
