@@ -15,6 +15,28 @@ argocd_repository_url: "https://github.com/FlorianGubler-Home/k8s-infra"
 
 # Initial app set managed directly by Ansible during cluster bootstrap.
 argocd_applications:
+  - name: "flo-home-k8s-infra-metallb-controller"
+    sync_wave: -51
+    destination_namespace: "metallb-system"
+    ignore_webhook_ca: true
+    source:
+      repo_url: "{{ argocd_repository_url }}"
+      path: "infra/metallb-controller"
+      target_revision: "HEAD"
+      helm_release_name: "metallb"
+    sync_policy:
+      prune: true
+      self_heal: true
+    wait_for:
+      namespace: "metallb-system"
+      crds:
+        - "ipaddresspools.metallb.io"
+        - "l2advertisements.metallb.io"
+      resources:
+        - "deployment/metallb-controller"
+        - "daemonset/metallb-speaker"
+      webhook_probe: "metallb"
+
   - name: "flo-home-k8s-infra-traefik"
     sync_wave: -50
     destination_namespace: "traefik"
@@ -59,28 +81,6 @@ argocd_applications:
         - "deployment/cert-manager-webhook"
         - "deployment/cert-manager-cainjector"
       webhook_probe: "cert-manager"
-
-  - name: "flo-home-k8s-infra-metallb-controller"
-    sync_wave: -47
-    destination_namespace: "metallb-system"
-    ignore_webhook_ca: true
-    source:
-      repo_url: "{{ argocd_repository_url }}"
-      path: "infra/metallb-controller"
-      target_revision: "HEAD"
-      helm_release_name: "metallb"
-    sync_policy:
-      prune: true
-      self_heal: true
-    wait_for:
-      namespace: "metallb-system"
-      crds:
-        - "ipaddresspools.metallb.io"
-        - "l2advertisements.metallb.io"
-      resources:
-        - "deployment/metallb-controller"
-        - "daemonset/metallb-speaker"
-      webhook_probe: "metallb"
 
   - name: "flo-home-k8s-infra-prometheus-operator"
     sync_wave: -46
