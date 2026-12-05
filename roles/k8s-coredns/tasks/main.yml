@@ -1,0 +1,45 @@
+---
+- name: Read CoreDNS configuration
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - --kubeconfig=/root/.kube/config
+      - -n
+      - kube-system
+      - get
+      - configmap
+      - coredns
+      - -o
+      - json
+  register: coredns_config
+  changed_when: false
+
+- name: Extract CoreDNS configuration
+  ansible.builtin.set_fact:
+    coredns_corefile: "{{ (coredns_config.stdout | from_json).data.Corefile }}"
+
+- name: Verify the CoreDNS forwarder can be managed safely
+  ansible.builtin.assert:
+    that:
+      - (coredns_corefile | regex_findall('(?m)^[ \t]*forward[ \t]+\\.[ \t]+[^\\n{]+[ \t]*\\{')) | length == 1
+      - (coredns_corefile | regex_search('(?m)^[ \t]*forward[ \t]+\\.[ \t]+(/etc/resolv\\.conf|10\\.30\\.0\\.11|' ~ (k8s_dns_forwarder | regex_escape) ~ ')[ \t]*\\{')) is not none
+    fail_msg: "CoreDNS has an unexpected root forwarder; inspect its Corefile before changing it."
+
+- name: Set the CoreDNS upstream
+  ansible.builtin.set_fact:
+    coredns_updated_corefile: "{{ coredns_corefile | regex_replace('(?m)^([ \t]*forward[ \t]+\\.[ \t]+)(/etc/resolv\\.conf|10\\.30\\.0\\.11)([ \t]*\\{)', '\\1' ~ k8s_dns_forwarder ~ '\\3') }}"
+
+- name: Update CoreDNS configuration
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - --kubeconfig=/root/.kube/config
+      - -n
+      - kube-system
+      - patch
+      - configmap
+      - coredns
+      - --type=merge
+      - -p
+      - "{{ {'data': {'Corefile': coredns_updated_corefile}} | to_json }}"
+  when: coredns_updated_corefile != coredns_corefile

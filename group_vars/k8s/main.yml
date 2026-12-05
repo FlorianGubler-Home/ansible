@@ -3,6 +3,7 @@ k8s_version: "1.32.0"
 k8s_minor_version: "{{ k8s_version | regex_replace('^([0-9]+\\.[0-9]+).*$', '\\1') }}"
 k8s_pod_cidr: "172.16.0.0/16"
 k8s_service_cidr: "10.96.0.0/12"
+k8s_dns_forwarder: "10.30.0.12"
 k8s_no_proxy_entries: "{{ k8s_pod_cidr }},{{ k8s_service_cidr }},localhost,127.0.0.1,::1,kubernetes,kubernetes.default,kubernetes.default.svc,kubernetes.default.svc.cluster.local,*.svc,*.svc.cluster.local,cluster.local"
 crio_version: "1.32"
 calico_version: "v3.27.0"
@@ -21,6 +22,8 @@ argocd_applications:
       repo_url: "{{ argocd_repository_url }}"
       path: "infra/traefik"
       target_revision: "HEAD"
+      helm_values: |
+        loadBalancerIP: "{{ '10.10.0.240' if env_group == 'dev' else '10.20.0.240' }}"
     sync_policy:
       prune: true
       self_heal: true
@@ -105,6 +108,8 @@ argocd_applications:
       repo_url: "{{ argocd_repository_url }}"
       path: "infra/argocd"
       target_revision: "HEAD"
+      helm_values: |
+        host: "argocd{{ '.dev' if env_group == 'dev' else '' }}.local.floriangubler.ch"
     sync_policy:
       prune: true
       self_heal: true
@@ -132,6 +137,8 @@ argocd_applications:
       repo_url: "{{ argocd_repository_url }}"
       path: "infra/metallb"
       target_revision: "HEAD"
+      helm_values: |
+        addressRange: "{{ '10.10.0.240-10.10.0.249' if env_group == 'dev' else '10.20.0.240-10.20.0.249' }}"
     sync_policy:
       prune: true
       self_heal: true
@@ -154,6 +161,8 @@ argocd_applications:
       repo_url: "{{ argocd_repository_url }}"
       path: "infra/prometheus"
       target_revision: "HEAD"
+      helm_values: |
+        host: "prometheus{{ '.dev' if env_group == 'dev' else '' }}.local.floriangubler.ch"
     sync_policy:
       prune: true
       self_heal: true
@@ -165,6 +174,8 @@ argocd_applications:
       repo_url: "{{ argocd_repository_url }}"
       path: "infra/grafana"
       target_revision: "HEAD"
+      helm_values: |
+        host: "grafana{{ '.dev' if env_group == 'dev' else '' }}.local.floriangubler.ch"
     sync_policy:
       prune: true
       self_heal: true

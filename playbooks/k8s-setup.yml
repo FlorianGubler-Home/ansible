@@ -74,6 +74,14 @@
     - role: k8s-calico-bootstrap
       tags: [calico, cni]
 
+- name: Configure cluster DNS forwarding
+  hosts: "{{ groups['k8s_master'] | intersect(groups[env_group]) | first }}"
+  gather_facts: no
+  become: yes
+  roles:
+    - role: k8s-coredns
+      tags: [dns]
+
 # Install the operator and set the sealing cert/key before registering its consumers.
 - name: Bootstrap Sealed Secrets
   hosts: "{{ groups['k8s_master'] | intersect(groups[env_group]) | first }}"
