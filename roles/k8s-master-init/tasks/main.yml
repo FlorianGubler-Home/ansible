@@ -31,6 +31,8 @@
       --skip-token-print
   become: yes
   when: not k8s_initialized.stat.exists
+  args:
+    executable: /bin/bash
   register: kubeadm_init
   changed_when: kubeadm_init.rc == 0
 
