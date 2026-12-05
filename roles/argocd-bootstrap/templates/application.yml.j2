@@ -56,6 +56,7 @@ spec:
     syncOptions:
       - CreateNamespace=true
       - ServerSideApply=true
+      - DisableClientSideApplyMigration=true
 {% if item.ignore_webhook_ca | default(false) %}
       - RespectIgnoreDifferences=true
 {% endif %}
