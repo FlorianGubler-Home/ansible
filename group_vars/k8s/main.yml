@@ -33,23 +33,6 @@ argocd_applications:
         - "ingressroutes.traefik.io"
         - "serverstransports.traefik.io"
 
-  - name: "flo-home-k8s-infra-sealed-secrets"
-    sync_wave: -49
-    destination_namespace: "kube-system"
-    source:
-      repo_url: "{{ argocd_repository_url }}"
-      path: "infra/sealed-secrets"
-      target_revision: "HEAD"
-    sync_policy:
-      prune: true
-      self_heal: true
-    wait_for:
-      namespace: "kube-system"
-      crds:
-        - "sealedsecrets.bitnami.com"
-      resources:
-        - "deployment/sealed-secrets-controller"
-
   - name: "flo-home-k8s-infra-cert-manager-controller"
     sync_wave: -48
     destination_namespace: "cert-manager"

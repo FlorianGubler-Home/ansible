@@ -74,6 +74,16 @@
     - role: k8s-calico-bootstrap
       tags: [calico, cni]
 
+# Install the operator and set the sealing cert/key before registering its consumers.
+- name: Bootstrap Sealed Secrets
+  hosts: "{{ groups['k8s_master'] | intersect(groups[env_group]) | first }}"
+  gather_facts: yes
+  become: no
+
+  roles:
+    - role: sealed-secrets-bootstrap
+      tags: [sealed-secrets, argocd, gitops]
+
 # ArgoCD bootstrap play
 - name: Bootstrap ArgoCD and register applications
   hosts: "{{ groups['k8s_master'] | intersect(groups[env_group]) | first }}"
@@ -83,4 +93,3 @@
   roles:
     - role: argocd-bootstrap
       tags: [argocd, gitops]
-

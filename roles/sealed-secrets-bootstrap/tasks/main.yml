@@ -1,0 +1,97 @@
+---
+- name: Reject check mode for the Sealed Secrets bootstrap
+  ansible.builtin.assert:
+    that:
+      - not ansible_check_mode
+    fail_msg: "Sealed Secrets bootstrap requires a live cluster and cannot run in check mode."
+
+- name: Validate the Sealed Secrets certificate and key are provided
+  ansible.builtin.assert:
+    that:
+      - vault_sealed_secrets_cert is defined
+      - vault_sealed_secrets_key is defined
+      - vault_sealed_secrets_cert | length > 0
+      - vault_sealed_secrets_key | length > 0
+    fail_msg: "Provide vault_sealed_secrets_cert and vault_sealed_secrets_key."
+  no_log: true
+
+- name: Prepare Sealed Secrets bootstrap directory
+  ansible.builtin.file:
+    path: "{{ sealed_secrets_workdir }}"
+    state: directory
+    mode: '0700'
+  become: yes
+
+- name: Copy pinned controller manifest
+  ansible.builtin.copy:
+    src: controller.yml
+    dest: "{{ sealed_secrets_workdir }}/controller.yml"
+    mode: '0600'
+  become: yes
+
+- name: Set the Sealed Secrets encryption certificate and key
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - "--kubeconfig={{ sealed_secrets_kubeconfig_path }}"
+      - apply
+      - -f
+      - "-"
+    stdin: "{{ {'apiVersion': 'v1', 'kind': 'Secret', 'metadata': {'name': sealed_secrets_key_name, 'namespace': sealed_secrets_namespace, 'labels': {'sealedsecrets.bitnami.com/sealed-secrets-key': 'active'}}, 'type': 'kubernetes.io/tls', 'data': {'tls.crt': vault_sealed_secrets_cert | b64encode, 'tls.key': vault_sealed_secrets_key | b64encode}} | to_json }}"
+  register: sealed_secrets_key_apply
+  changed_when: "'created' in sealed_secrets_key_apply.stdout or 'configured' in sealed_secrets_key_apply.stdout"
+  no_log: true
+  become: yes
+
+- name: Install the pinned controller resources
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - "--kubeconfig={{ sealed_secrets_kubeconfig_path }}"
+      - apply
+      - --server-side
+      - --force-conflicts
+      - -f
+      - "{{ sealed_secrets_workdir }}/controller.yml"
+  register: sealed_secrets_install
+  changed_when: "'created' in sealed_secrets_install.stdout or 'configured' in sealed_secrets_install.stdout"
+  become: yes
+
+- name: Wait for the Sealed Secrets CRD
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - "--kubeconfig={{ sealed_secrets_kubeconfig_path }}"
+      - wait
+      - --for=condition=Established
+      - crd/sealedsecrets.bitnami.com
+      - "--timeout={{ sealed_secrets_wait_timeout }}"
+  changed_when: false
+  become: yes
+
+- name: Restart the controller to load the updated key
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - "--kubeconfig={{ sealed_secrets_kubeconfig_path }}"
+      - -n
+      - "{{ sealed_secrets_namespace }}"
+      - rollout
+      - restart
+      - deployment/sealed-secrets-controller
+  when: sealed_secrets_key_apply is changed
+  become: yes
+
+- name: Wait for the Sealed Secrets controller
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - "--kubeconfig={{ sealed_secrets_kubeconfig_path }}"
+      - -n
+      - "{{ sealed_secrets_namespace }}"
+      - rollout
+      - status
+      - deployment/sealed-secrets-controller
+      - "--timeout={{ sealed_secrets_wait_timeout }}"
+  changed_when: false
+  become: yes
