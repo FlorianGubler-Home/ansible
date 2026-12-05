@@ -39,6 +39,19 @@
     - role: k8s-master-init
       tags: [master, init]
 
+# Install CNI resources before waiting for worker nodes to become ready.
+- name: Install Calico networking
+  hosts: "{{ groups['k8s_master'] | intersect(groups[env_group]) | first }}"
+  gather_facts: yes
+  become: no
+
+  tasks:
+    - name: Apply Calico bootstrap resources
+      ansible.builtin.import_role:
+        name: k8s-calico-bootstrap
+        tasks_from: install
+      tags: [calico, cni]
+
 # Worker join play
 - name: Join Kubernetes Workers
   hosts: "k8s_worker:&{{ env_group }}"
@@ -64,14 +77,17 @@
         msg: "{{ inventory_hostname }} successfully joined the cluster"
       tags: [worker, join]
 
-# CNI bootstrap play
-- name: Bootstrap Calico networking
+# Complete CNI rollout checks after workers have joined.
+- name: Verify Calico networking
   hosts: "{{ groups['k8s_master'] | intersect(groups[env_group]) | first }}"
   gather_facts: yes
   become: no
 
-  roles:
-    - role: k8s-calico-bootstrap
+  tasks:
+    - name: Verify Calico rollout
+      ansible.builtin.import_role:
+        name: k8s-calico-bootstrap
+        tasks_from: verify
       tags: [calico, cni]
 
 - name: Configure cluster DNS forwarding

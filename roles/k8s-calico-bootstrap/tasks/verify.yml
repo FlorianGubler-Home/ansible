@@ -1,0 +1,52 @@
+---
+- name: Wait for Tigera operator to be available
+  ansible.builtin.shell: |
+    set -euo pipefail
+    set -a
+    . /etc/environment
+    set +a
+    kubectl --kubeconfig={{ calico_kubeconfig_path }} -n tigera-operator rollout status deployment/tigera-operator --timeout={{ calico_wait_timeout }}
+  args:
+    executable: /bin/bash
+  become: yes
+  changed_when: false
+
+- name: Wait for calico-system namespace to be created
+  ansible.builtin.shell: |
+    set -euo pipefail
+    set -a
+    . /etc/environment
+    set +a
+    kubectl --kubeconfig={{ calico_kubeconfig_path }} get namespace calico-system
+  args:
+    executable: /bin/bash
+  become: yes
+  register: calico_system_namespace
+  retries: 60
+  delay: 5
+  until: calico_system_namespace.rc == 0
+  changed_when: false
+
+- name: Wait for Calico node daemonset rollout
+  ansible.builtin.shell: |
+    set -euo pipefail
+    set -a
+    . /etc/environment
+    set +a
+    kubectl --kubeconfig={{ calico_kubeconfig_path }} -n calico-system rollout status daemonset/calico-node --timeout={{ calico_wait_timeout }}
+  args:
+    executable: /bin/bash
+  become: yes
+  changed_when: false
+
+- name: Wait for Calico kube-controllers rollout
+  ansible.builtin.shell: |
+    set -euo pipefail
+    set -a
+    . /etc/environment
+    set +a
+    kubectl --kubeconfig={{ calico_kubeconfig_path }} -n calico-system rollout status deployment/calico-kube-controllers --timeout={{ calico_wait_timeout }}
+  args:
+    executable: /bin/bash
+  become: yes
+  changed_when: false
