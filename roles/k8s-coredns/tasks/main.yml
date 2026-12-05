@@ -27,7 +27,7 @@
 
 - name: Set the CoreDNS upstream
   ansible.builtin.set_fact:
-    coredns_updated_corefile: "{{ coredns_corefile | regex_replace('(?m)^([ \t]*forward[ \t]+\\.[ \t]+)(/etc/resolv\\.conf|10\\.30\\.0\\.11)([ \t]*\\{)', '\\1' ~ k8s_dns_forwarder ~ '\\3') }}"
+    coredns_updated_corefile: "{{ coredns_corefile | regex_replace('(?m)^([ \t]*forward[ \t]+\\.[ \t]+)(/etc/resolv\\.conf|10\\.30\\.0\\.11)([ \t]*\\{)', '\\g<1>' ~ k8s_dns_forwarder ~ '\\g<3>') }}"
 
 - name: Update CoreDNS configuration
   ansible.builtin.command:
