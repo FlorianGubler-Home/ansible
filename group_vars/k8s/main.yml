@@ -191,6 +191,8 @@ argocd_applications:
       repo_url: "{{ argocd_repository_url }}"
       path: "infra/cloudflare"
       target_revision: "HEAD"
+      helm_value_files:
+        - "env/{{ env_group }}.yml"
     sync_policy:
       prune: true
       self_heal: true
