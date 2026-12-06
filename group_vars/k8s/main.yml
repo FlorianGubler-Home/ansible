@@ -44,8 +44,8 @@ argocd_applications:
       repo_url: "{{ argocd_repository_url }}"
       path: "infra/traefik"
       target_revision: "HEAD"
-      helm_values: |
-        loadBalancerIP: "{{ '10.10.0.240' if env_group == 'dev' else '10.20.0.240' }}"
+      helm_value_files:
+        - "env/{{ env_group }}.yml"
     sync_policy:
       prune: true
       self_heal: true
@@ -108,8 +108,8 @@ argocd_applications:
       repo_url: "{{ argocd_repository_url }}"
       path: "infra/argocd"
       target_revision: "HEAD"
-      helm_values: |
-        host: "argocd{{ '.dev' if env_group == 'dev' else '' }}.local.floriangubler.ch"
+      helm_value_files:
+        - "env/{{ env_group }}.yml"
     sync_policy:
       prune: true
       self_heal: true
@@ -126,6 +126,8 @@ argocd_applications:
       repo_url: "{{ argocd_repository_url }}"
       path: "infra/cert-manager"
       target_revision: "HEAD"
+      helm_value_files:
+        - "env/{{ env_group }}.yml"
     sync_policy:
       prune: true
       self_heal: true
@@ -137,8 +139,8 @@ argocd_applications:
       repo_url: "{{ argocd_repository_url }}"
       path: "infra/metallb"
       target_revision: "HEAD"
-      helm_values: |
-        addressRange: "{{ '10.10.0.240-10.10.0.249' if env_group == 'dev' else '10.20.0.240-10.20.0.249' }}"
+      helm_value_files:
+        - "env/{{ env_group }}.yml"
     sync_policy:
       prune: true
       self_heal: true
@@ -150,6 +152,8 @@ argocd_applications:
       repo_url: "{{ argocd_repository_url }}"
       path: "infra/persistent-volumes"
       target_revision: "HEAD"
+      helm_value_files:
+        - "env/{{ env_group }}.yml"
     sync_policy:
       prune: true
       self_heal: true
@@ -161,8 +165,8 @@ argocd_applications:
       repo_url: "{{ argocd_repository_url }}"
       path: "infra/prometheus"
       target_revision: "HEAD"
-      helm_values: |
-        host: "prometheus{{ '.dev' if env_group == 'dev' else '' }}.local.floriangubler.ch"
+      helm_value_files:
+        - "env/{{ env_group }}.yml"
     sync_policy:
       prune: true
       self_heal: true
@@ -174,8 +178,8 @@ argocd_applications:
       repo_url: "{{ argocd_repository_url }}"
       path: "infra/grafana"
       target_revision: "HEAD"
-      helm_values: |
-        host: "grafana{{ '.dev' if env_group == 'dev' else '' }}.local.floriangubler.ch"
+      helm_value_files:
+        - "env/{{ env_group }}.yml"
     sync_policy:
       prune: true
       self_heal: true

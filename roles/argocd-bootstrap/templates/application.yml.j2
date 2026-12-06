@@ -15,10 +15,16 @@ spec:
     path: {{ item.source.path }}
 {% endif %}
     targetRevision: {{ item.source.target_revision | default('HEAD') }}
-{% if item.source.helm_values is defined or item.source.helm_release_name is defined %}
+{% if item.source.helm_values is defined or item.source.helm_release_name is defined or item.source.helm_value_files is defined %}
     helm:
 {% if item.source.helm_release_name is defined %}
       releaseName: {{ item.source.helm_release_name | quote }}
+{% endif %}
+{% if item.source.helm_value_files is defined %}
+      valueFiles:
+{% for value_file in item.source.helm_value_files %}
+        - {{ value_file | quote }}
+{% endfor %}
 {% endif %}
 {% if item.source.helm_values is defined %}
       values: |
