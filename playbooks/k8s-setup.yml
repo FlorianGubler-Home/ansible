@@ -65,7 +65,6 @@
         host: "{{ hostvars[(groups['k8s_master'] | intersect(groups[env_group]) | first)].ansible_host }}"
         port: 6443
         timeout: 600
-      delegate_to: localhost
 
   roles:
     - role: k8s-worker-join
