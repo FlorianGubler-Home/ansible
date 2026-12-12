@@ -1,0 +1,5 @@
+---
+smb_csi_version: v1.20.4
+smb_csi_kubeconfig_path: /root/.kube/config
+smb_csi_manifest_base_url: "https://raw.githubusercontent.com/kubernetes-csi/csi-driver-smb/{{ smb_csi_version }}/deploy/{{ smb_csi_version }}"
+smb_csi_wait_timeout: 600s

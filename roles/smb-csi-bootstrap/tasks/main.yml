@@ -1,0 +1,35 @@
+---
+- name: Apply SMB CSI driver manifests
+  ansible.builtin.shell: |
+    set -euo pipefail
+    set -a
+    . /etc/environment
+    set +a
+    kubectl --kubeconfig={{ smb_csi_kubeconfig_path | quote }} apply -f {{ (smb_csi_manifest_base_url ~ '/' ~ item) | quote }}
+  args:
+    executable: /bin/bash
+  loop:
+    - rbac-csi-smb.yaml
+    - csi-smb-driver.yaml
+    - csi-smb-controller.yaml
+    - csi-smb-node.yaml
+  become: yes
+  register: smb_csi_apply
+  changed_when: "' created' in smb_csi_apply.stdout or ' configured' in smb_csi_apply.stdout"
+
+- name: Wait for SMB CSI controller and node driver
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - "--kubeconfig={{ smb_csi_kubeconfig_path }}"
+      - -n
+      - kube-system
+      - rollout
+      - status
+      - "{{ item }}"
+      - "--timeout={{ smb_csi_wait_timeout }}"
+  loop:
+    - deployment/csi-smb-controller
+    - daemonset/csi-smb-node
+  become: yes
+  changed_when: false

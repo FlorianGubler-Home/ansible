@@ -97,6 +97,27 @@
     - role: k8s-coredns
       tags: [dns]
 
+- name: Install SMB client on Kubernetes nodes
+  hosts: "k8s:&{{ env_group }}"
+  gather_facts: no
+  become: yes
+  tasks:
+    - name: Install CIFS mount utilities
+      ansible.builtin.apt:
+        name: cifs-utils
+        state: present
+        update_cache: yes
+        cache_valid_time: 3600
+      tags: [smb-csi]
+
+- name: Install SMB CSI driver
+  hosts: "{{ groups['k8s_master'] | intersect(groups[env_group]) | first }}"
+  gather_facts: no
+  become: no
+  roles:
+    - role: smb-csi-bootstrap
+      tags: [smb-csi]
+
 # Install the operator and set the sealing cert/key before registering its consumers.
 - name: Bootstrap Sealed Secrets
   hosts: "{{ groups['k8s_master'] | intersect(groups[env_group]) | first }}"
