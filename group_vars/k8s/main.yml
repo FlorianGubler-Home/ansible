@@ -21,7 +21,7 @@ argocd_applications:
     ignore_webhook_ca: true
     source:
       repo_url: "{{ argocd_repository_url }}"
-      path: "infra/metallb-controller"
+      path: "metallb-controller"
       target_revision: "HEAD"
       helm_release_name: "metallb"
     sync_policy:
@@ -42,7 +42,7 @@ argocd_applications:
     destination_namespace: "traefik"
     source:
       repo_url: "{{ argocd_repository_url }}"
-      path: "infra/traefik"
+      path: "traefik"
       target_revision: "HEAD"
       helm_value_files:
         - "env/{{ env_group }}.yml"
@@ -64,7 +64,7 @@ argocd_applications:
     ignore_webhook_ca: true
     source:
       repo_url: "{{ argocd_repository_url }}"
-      path: "infra/cert-manager-controller"
+      path: "cert-manager-controller"
       target_revision: "HEAD"
       helm_release_name: "cert-manager"
     sync_policy:
@@ -87,7 +87,7 @@ argocd_applications:
     destination_namespace: "prometheus"
     source:
       repo_url: "{{ argocd_repository_url }}"
-      path: "infra/prometheus-operator"
+      path: "prometheus-operator"
       target_revision: "HEAD"
       helm_release_name: "prometheus-operator"
     sync_policy:
@@ -106,7 +106,7 @@ argocd_applications:
     destination_namespace: "argocd"
     source:
       repo_url: "{{ argocd_repository_url }}"
-      path: "infra/argocd"
+      path: "argocd"
       target_revision: "HEAD"
       helm_value_files:
         - "env/{{ env_group }}.yml"
@@ -124,7 +124,7 @@ argocd_applications:
     destination_namespace: "cert-manager"
     source:
       repo_url: "{{ argocd_repository_url }}"
-      path: "infra/cert-manager"
+      path: "cert-manager"
       target_revision: "HEAD"
       helm_value_files:
         - "env/{{ env_group }}.yml"
@@ -137,7 +137,7 @@ argocd_applications:
     destination_namespace: "metallb-system"
     source:
       repo_url: "{{ argocd_repository_url }}"
-      path: "infra/metallb"
+      path: "metallb"
       target_revision: "HEAD"
       helm_value_files:
         - "env/{{ env_group }}.yml"
@@ -150,7 +150,7 @@ argocd_applications:
     destination_namespace: "default"
     source:
       repo_url: "{{ argocd_repository_url }}"
-      path: "infra/persistent-volumes"
+      path: "persistent-volumes"
       target_revision: "HEAD"
       helm_value_files:
         - "env/{{ env_group }}.yml"
@@ -163,7 +163,7 @@ argocd_applications:
     destination_namespace: "prometheus"
     source:
       repo_url: "{{ argocd_repository_url }}"
-      path: "infra/prometheus"
+      path: "prometheus"
       target_revision: "HEAD"
       helm_value_files:
         - "env/{{ env_group }}.yml"
@@ -176,7 +176,7 @@ argocd_applications:
     destination_namespace: "grafana"
     source:
       repo_url: "{{ argocd_repository_url }}"
-      path: "infra/grafana"
+      path: "grafana"
       target_revision: "HEAD"
       helm_value_files:
         - "env/{{ env_group }}.yml"
@@ -189,7 +189,7 @@ argocd_applications:
     destination_namespace: "cloudflare"
     source:
       repo_url: "{{ argocd_repository_url }}"
-      path: "infra/cloudflare"
+      path: "cloudflare"
       target_revision: "HEAD"
       helm_value_files:
         - "env/{{ env_group }}.yml"
@@ -202,7 +202,7 @@ argocd_applications:
     destination_namespace: "default"
     source:
       repo_url: "{{ argocd_repository_url }}"
-      path: "infra/ci-access"
+      path: "ci-access"
       target_revision: "HEAD"
     sync_policy:
       prune: true
@@ -213,7 +213,7 @@ argocd_applications:
     destination_namespace: "apps"
     source:
       repo_url: "{{ argocd_repository_url }}"
-      path: "infra/apps"
+      path: "apps"
       target_revision: "HEAD"
     sync_policy:
       prune: true
